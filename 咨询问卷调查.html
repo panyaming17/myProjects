@@ -491,12 +491,20 @@ function renderCards() {
 
     card.querySelectorAll('.option-item').forEach(opt => {
       opt.addEventListener('click', () => {
-        if (answerMap[item.name]) {
-          card.querySelectorAll('.option-item').forEach(o => o.classList.remove('selected'));
-        }
+        // 清除其他选项的选中状态
+        card.querySelectorAll('.option-item').forEach(o => o.classList.remove('selected'));
+        // 设置当前选项为选中
         opt.classList.add('selected');
         answerMap[item.name] = Number(opt.dataset.val);
-        setTimeout(() => goNext(), 600);
+        
+        // 最后一题选择后，延迟自动跳转结果
+        if (idx === questions.length - 1) {
+          // 最后一题：等待选中效果显示后自动跳转
+          setTimeout(() => goNext(), 800);
+        } else {
+          // 非最后一题：正常延迟跳转下一题
+          setTimeout(() => goNext(), 500);
+        }
       });
     });
 
@@ -563,6 +571,8 @@ function calcResult() {
 
   document.getElementById('analyseText').innerText = `${levelText}\n${reasonText}`;
   document.getElementById('resultCard').style.display = 'block';
+  // 滚动到顶部显示结果
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 renderCards();
