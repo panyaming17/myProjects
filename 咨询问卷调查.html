@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>睡眠情况调查问卷</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: "Microsoft Yahei", system-ui, sans-serif;
+    }
+    body {
+      background-color: #f0f4f9;
+      padding: 30px 16px;
+      min-height: 100vh;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    .title-box {
+      text-align: center;
+      margin-bottom: 30px;
+    }
+    h1 {
+      font-size: 22px;
+      color: #222;
+      margin-bottom: 8px;
+    }
+    .tip-text {
+      color: #666;
+      font-size: 14px;
+      line-height: 1.6;
+    }
+    .result-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+      display: none;
+      margin-bottom: 30px;
+    }
+    .score-item {
+      padding: 12px 14px;
+      background: #f5f7fa;
+      border-radius: 10px;
+      margin-bottom: 10px;
+      font-size: 15px;
+    }
+    .analyse-box {
+      margin-top: 20px;
+      padding: 16px;
+      background: #fff2e8;
+      border-radius: 10px;
+      color: #d4380d;
+      line-height: 1.7;
+    }
+    .card-wrap {
+      position: relative;
+      min-height: 480px;
+      transition: opacity 0.3s;
+    }
+    .question-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px;
+      padding-bottom: 80px;
+      box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.4s ease;
+    }
+    .question-card.active {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+    .section-tag {
+      display: inline-block;
+      font-size: 13px;
+      color: #409eff;
+      background: #ecf5ff;
+      padding: 4px 10px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+    }
+    .q-index {
+      color: #999;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+    .q-content {
+      font-size: 16px;
+      color: #222;
+      line-height: 1.6;
+      margin-bottom: 24px;
+    }
+    .option-item {
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .option-item:hover {
+      border-color: #409eff;
+      background-color: #f7fbff;
+    }
+    .option-item.selected {
+      border-color: #409eff;
+      background-color: #ecf5ff;
+    }
+    .card-btn-wrap {
+      position: absolute;
+      left: 24px;
+      right: 24px;
+      bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .card-btn {
+      flex: 1;
+      padding: 15px 12px;
+      border-radius: 10px;
+      border: none;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    .prev-card-btn {
+      background: #f5f7fa;
+      color: #333;
+    }
+    .next-card-btn {
+      background: #409eff;
+      color: #fff;
+    }
+    .card-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <div class="title-box">
+    <h1>个人睡眠情况调查问卷</h1>
+    <p class="tip-text">请根据近4个月真实状态选择，选择后自动进入下一题，也可使用卡片底部按钮上下切换修改答案</p>
+  </div>
+
+  <div class="result-card" id="resultCard">
+    <h2 style="margin-bottom:20px;font-size:18px;">📊 问卷统计结果</h2>
+    <div class="score-item">失眠严重总分：<span id="sTotal">0</span></div>
+    <div class="score-item">心理情绪总分：<span id="pTotal">0</span></div>
+    <div class="score-item">手机作息总分：<span id="mTotal">0</span></div>
+    <div class="score-item">烟酒习惯总分：<span id="alTotal">0</span></div>
+    <div class="score-item">躯体生理总分：<span id="bTotal">0</span></div>
+    <div class="analyse-box" id="analyseText"></div>
+  </div>
+
+  <div class="card-wrap" id="cardWrap"></div>
+</div>
+
+<script>
+const questions = [
+  {
+    section: "二、失眠严重程度",
+    name: "s1",
+    title: "躺下超过30分钟才能睡着",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "sleep"
+  },
+  {
+    section: "二、失眠严重程度",
+    name: "s2",
+    title: "夜里频繁醒、醒后很难再次入睡",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "sleep"
+  },
+  {
+    section: "二、失眠严重程度",
+    name: "s3",
+    title: "早上醒得很早，无法再睡",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "sleep"
+  },
+  {
+    section: "二、失眠严重程度",
+    name: "s4",
+    title: "对自己目前睡眠状态感到不满意",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "sleep"
+  },
+  {
+    section: "二、失眠严重程度",
+    name: "s5",
+    title: "失眠导致白天疲惫、烦躁、注意力差",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "sleep"
+  },
+  {
+    section: "二、失眠严重程度",
+    name: "s6",
+    title: "旁人能明显看出你因失眠状态变差",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "sleep"
+  },
+  {
+    section: "二、失眠严重程度",
+    name: "s7",
+    title: "长期睡不着，内心十分焦虑恐慌",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "sleep"
+  },
+  {
+    section: "三、心理情绪因素",
+    name: "p1",
+    title: "因辍学、找不到工作感到迷茫自卑",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "psych"
+  },
+  {
+    section: "三、心理情绪因素",
+    name: "p2",
+    title: "害怕家人指责、对比同龄人，内心压抑",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "psych"
+  },
+  {
+    section: "三、心理情绪因素",
+    name: "p3",
+    title: "叛逆，不愿和家人沟通心事，负面情绪憋心里",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "psych"
+  },
+  {
+    section: "三、心理情绪因素",
+    name: "p4",
+    title: "睡前大脑不受控制胡思乱想，停不下来",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "psych"
+  },
+  {
+    section: "三、心理情绪因素",
+    name: "p5",
+    title: "日常容易暴躁、低落，情绪起伏大",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "psych"
+  },
+  {
+    section: "四、手机与作息习惯",
+    name: "m1",
+    title: "每日玩手机时长6小时以上",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "mobile"
+  },
+  {
+    section: "四、手机与作息习惯",
+    name: "m2",
+    title: "睡前1小时持续刷短视频、打游戏",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "mobile"
+  },
+  {
+    section: "四、手机与作息习惯",
+    name: "m3",
+    title: "昼夜颠倒，白天昏睡、深夜清醒",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "mobile"
+  },
+  {
+    section: "四、手机与作息习惯",
+    name: "m4",
+    title: "关灯后躲被窝继续玩手机",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "mobile"
+  },
+  {
+    section: "五、烟酒生活习惯",
+    name: "al1",
+    title: "每日吸烟，睡前也会抽烟",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "alcohol"
+  },
+  {
+    section: "五、烟酒生活习惯",
+    name: "al2",
+    title: "经常喝酒，借酒排解烦躁情绪",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "alcohol"
+  },
+  {
+    section: "五、烟酒生活习惯",
+    name: "al3",
+    title: "喝酒后看似犯困，半夜会惊醒、睡眠变浅",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "alcohol"
+  },
+  {
+    section: "五、烟酒生活习惯",
+    name: "al4",
+    title: "日常饮食不规律、熬夜不吃正餐",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "alcohol"
+  },
+  {
+    section: "六、身体生理情况",
+    name: "b1",
+    title: "持续心慌、手抖、怕热、消瘦（甲亢信号）",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "body"
+  },
+  {
+    section: "六、身体生理情况",
+    name: "b2",
+    title: "夜里心慌、乏力、多梦易醒",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "body"
+  },
+  {
+    section: "六、身体生理情况",
+    name: "b3",
+    title: "长期缺乏运动，几乎不外出活动",
+    options: [
+      {label: "无", val: 0},
+      {label: "偶尔", val: 1},
+      {label: "经常", val: 2},
+      {label: "总是", val: 3}
+    ],
+    group: "body"
+  }
+];
+
+const answerMap = {};
+let currentIndex = 0;
+const cardWrap = document.getElementById('cardWrap');
+let cardList = [];
+
+function updateCardBtnStatus(cardDom) {
+  const prevBtn = cardDom.querySelector('.prev-card-btn');
+  const nextBtn = cardDom.querySelector('.next-card-btn');
+  prevBtn.disabled = currentIndex === 0;
+  nextBtn.textContent = currentIndex === questions.length - 1 ? '查看结果' : '下一题';
+}
+
+function renderCards() {
+  questions.forEach((item, idx) => {
+    const card = document.createElement('div');
+    card.className = 'question-card';
+    if (idx === 0) card.classList.add('active');
+    card.dataset.index = idx;
+    let optsHtml = '';
+    item.options.forEach(opt => {
+      optsHtml += `<div class="option-item" data-val="${opt.val}">${opt.label}</div>`;
+    });
+    card.innerHTML = `
+      <span class="section-tag">${item.section}</span>
+      <div class="q-index">第${idx+1}题 / 共${questions.length}题</div>
+      <div class="q-content">${item.title}</div>
+      <div class="option-list">${optsHtml}</div>
+      <div class="card-btn-wrap">
+        <button class="card-btn prev-card-btn">上一题</button>
+        <button class="card-btn next-card-btn">下一题</button>
+      </div>
+    `;
+    cardWrap.appendChild(card);
+    cardList.push(card);
+
+    if (answerMap[item.name] !== undefined) {
+      const selectedOpt = card.querySelector(`.option-item[data-val="${answerMap[item.name]}"]`);
+      if (selectedOpt) selectedOpt.classList.add('selected');
+    }
+
+    card.querySelectorAll('.option-item').forEach(opt => {
+      opt.addEventListener('click', () => {
+        if (answerMap[item.name]) {
+          card.querySelectorAll('.option-item').forEach(o => o.classList.remove('selected'));
+        }
+        opt.classList.add('selected');
+        answerMap[item.name] = Number(opt.dataset.val);
+        setTimeout(() => goNext(), 600);
+      });
+    });
+
+    const prevBtn = card.querySelector('.prev-card-btn');
+    const nextBtn = card.querySelector('.next-card-btn');
+    prevBtn.addEventListener('click', goPrev);
+    nextBtn.addEventListener('click', goNext);
+  });
+  updateCardBtnStatus(cardList[currentIndex]);
+}
+
+function switchCard(oldIdx, newIdx) {
+  cardList[oldIdx].classList.remove('active');
+  cardList[newIdx].classList.add('active');
+  currentIndex = newIdx;
+  updateCardBtnStatus(cardList[currentIndex]);
+}
+
+function goPrev() {
+  if (currentIndex > 0) switchCard(currentIndex, currentIndex - 1);
+}
+
+function goNext() {
+  if (currentIndex >= questions.length - 1) {
+    calcResult();
+    return;
+  }
+  switchCard(currentIndex, currentIndex + 1);
+}
+
+function calcResult() {
+  // 隐藏所有题目卡片容器
+  cardWrap.style.display = 'none';
+
+  let sleepTotal = 0, psychTotal = 0, mobileTotal = 0, alcoholTotal = 0, bodyTotal = 0;
+  questions.forEach(q => {
+    const val = answerMap[q.name] || 0;
+    switch (q.group) {
+      case 'sleep': sleepTotal += val; break;
+      case 'psych': psychTotal += val; break;
+      case 'mobile': mobileTotal += val; break;
+      case 'alcohol': alcoholTotal += val; break;
+      case 'body': bodyTotal += val; break;
+    }
+  });
+  document.getElementById('sTotal').textContent = sleepTotal;
+  document.getElementById('pTotal').textContent = psychTotal;
+  document.getElementById('mTotal').textContent = mobileTotal;
+  document.getElementById('alTotal').textContent = alcoholTotal;
+  document.getElementById('bTotal').textContent = bodyTotal;
+
+  let levelText = '';
+  if (sleepTotal <= 8) levelText = '失眠程度：轻度失眠';
+  else if (sleepTotal <= 14) levelText = '失眠程度：中度失眠';
+  else if (sleepTotal <= 21) levelText = '失眠程度：中重度失眠';
+  else levelText = '失眠程度：重度失眠，建议尽快就医干预';
+
+  const max = Math.max(psychTotal, mobileTotal, alcoholTotal, bodyTotal);
+  let reasonText = '';
+  if (max === psychTotal) reasonText = '✅ 核心诱因：心理情绪压力（辍学迷茫、叛逆压抑、焦虑内耗），建议优先进行青少年心理疏导';
+  else if (max === mobileTotal) reasonText = '✅ 核心诱因：手机熬夜、作息紊乱，蓝光破坏褪黑素分泌，需要强制调整昼夜作息、减少睡前手机使用';
+  else if (max === alcoholTotal) reasonText = '✅ 核心诱因：烟酒刺激神经，尼古丁、酒精持续亢奋大脑，需要逐步戒烟戒酒';
+  else reasonText = '✅ 核心诱因：身体躯体问题，建议前往医院神经内科抽血排查甲亢、贫血等器质性问题';
+
+  document.getElementById('analyseText').innerText = `${levelText}\n${reasonText}`;
+  document.getElementById('resultCard').style.display = 'block';
+}
+
+renderCards();
+</script>
+</body>
+</html>
