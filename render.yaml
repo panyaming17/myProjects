@@ -1,0 +1,33 @@
+services:
+  - type: web
+    name: language-learning-app
+    env: node
+    region: singapore
+    plan: free
+    buildCommand: |
+      cd client && npm install && npm run build
+      cd ../server && npm install && npm run build
+    startCommand: cd server && npm run migrate && node dist/app.js
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: "3000"
+      - key: DB_PATH
+        value: /opt/render/project/data/app.db
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 24h
+      - key: AI_PROVIDER
+        value: dashscope
+      - key: DASHSCOPE_API_KEY
+        sync: false
+      - key: DASHSCOPE_MODEL
+        value: qwen-plus
+      - key: CORS_ORIGIN
+        value: https://language-learning-app.onrender.com
+    disk:
+      name: sqlite-data
+      mountPath: /opt/render/project/data
+      sizeGB: 1
